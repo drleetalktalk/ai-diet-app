@@ -1149,57 +1149,82 @@
       margin-bottom: 10px;
       display: none;
     }
-    .preview-wrap.show { display: block; }
-    .preview-img {
+    /* ===== 貼上解析抽屜 ===== */
+    .paste-hero-btn {
       width: 100%;
-      max-height: 220px;
-      object-fit: cover;
-      border-radius: 13px;
-      display: block;
-      border: 1px solid var(--border);
-    }
-    .preview-meta {
-      position: absolute;
-      left: 8px;
-      bottom: 8px;
-      background: rgba(15, 23, 42, 0.72);
+      background: linear-gradient(145deg, #0f766e 0%, #14b8a6 100%);
       color: #fff;
-      font-size: 0.72rem;
-      padding: 3px 8px;
-      border-radius: 999px;
-    }
-    .preview-clear {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
       border: none;
-      background: rgba(15, 23, 42, 0.75);
-      color: #fff;
+      border-radius: 14px;
+      padding: 15px 14px;
       font-size: 1rem;
+      font-weight: 800;
       cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 11px;
+      box-shadow: 0 4px 14px rgba(15, 118, 110, 0.25);
+      transition: transform 0.08s, opacity 0.15s;
+    }
+    .paste-hero-btn:active { transform: scale(0.98); }
+
+    .paste-area {
+      min-height: 118px;
+      font-size: 16px;
+      line-height: 1.45;
     }
 
-    .breakdown-box {
-      background: var(--card-subtle);
-      border-left: 3px solid var(--primary);
-      border-radius: 9px;
+    .paste-tip-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
       padding: 9px 11px;
-      font-size: 0.82rem;
-      color: var(--text-secondary);
-      margin-bottom: 10px;
-      white-space: pre-wrap;
+      border-radius: 11px;
+      background: var(--card-subtle);
+      border: 1px solid var(--border);
+      font-size: 0.74rem;
+      color: var(--muted);
     }
-    .drive-backup-row {
-      background: var(--primary-tint);
-      border: 1px solid #99f6e4;
-      border-radius: 10px;
-      padding: 8px 10px;
+
+    .parse-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
       color: var(--primary-dark);
-      font-weight: 700;
+      margin-bottom: 10px;
     }
+    .parse-badge.fuzzy {
+      background: #fef3c7;
+      color: #b45309;
+    }
+    .parse-badge.manual {
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .gem-prompt-box {
+      background: var(--card-subtle);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 0.78rem;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      max-height: 180px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+    }
+
     .fav-save-row {
       background: #fefce8;
       border: 1px solid #fde68a;
@@ -1611,6 +1636,18 @@
         <div id="favManageList" style="margin-top:12px;"></div>
       </div>
 
+      <!-- 手機 Gemini 專屬 Gem 設定 -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">🤖 手機 Gemini 專屬 Gem 設定</div>
+        </div>
+        <div class="conn-status-box" style="margin-bottom:9px;">
+          到手機版 Gemini App 建立一個專屬 <b>Gem</b>，貼上下方指令。以後拍照問完按「複製」，回到本 App 點中央 <b>＋</b> 即可 0 秒解析入帳！
+        </div>
+        <div class="gem-prompt-box" id="gemPromptPreview"></div>
+        <button class="btn btn-primary" id="copyGemPromptBtn" type="button">📋 一鍵複製 Gem 專用指令</button>
+      </div>
+
       <!-- 連線與安全設定（獨立 PWA 模式顯示） -->
       <div class="card" id="connSettingsCard">
         <div class="card-head">
@@ -1647,7 +1684,7 @@
         <span>趨勢</span>
       </button>
       <div class="fab-slot">
-        <button class="fab-capture" id="fabCaptureBtn" type="button" aria-label="拍照快記餐點">📷</button>
+        <button class="fab-capture" id="fabCaptureBtn" type="button" aria-label="貼上記錄餐點" style="font-size:1.8rem;font-weight:700;line-height:1;">＋</button>
       </div>
       <button class="tab-btn" data-tab="workout" id="tabWorkout" type="button">
         <span class="ico">🏃</span>
@@ -1665,49 +1702,39 @@
     <div class="sheet" role="dialog" aria-modal="true" aria-label="記錄這一餐">
       <div class="sheet-handle"></div>
 
-      <!-- 階段一：拍照與備註 -->
+      <!-- 階段一：貼上 Gemini 估算結果 -->
       <div id="captureStep1">
         <div class="card-head">
-          <div class="card-title">📸 記錄這一餐</div>
+          <div class="card-title">📋 貼上 Gemini 估算結果</div>
           <div style="display:flex;align-items:center;gap:6px;">
             <button class="text-link-btn" id="manualEntryBtn" type="button">手動輸入</button>
             <button class="action-icon" id="closeCaptureBtn" type="button" aria-label="關閉">✕</button>
           </div>
         </div>
 
-        <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
-        <input type="file" id="galleryInput" accept="image/*" hidden />
-
-        <div class="photo-btns">
-          <button class="btn btn-outline" id="cameraBtn" type="button">📷 直接拍照</button>
-          <button class="btn btn-outline" id="galleryBtn" type="button">🖼️ 選相簿</button>
-        </div>
-
-        <div class="preview-wrap" id="previewWrap">
-          <img id="previewImg" class="preview-img" alt="餐點預覽" />
-          <span class="preview-meta" id="compressInfo"></span>
-          <button class="preview-clear" id="clearImgBtn" type="button" title="移除照片">✕</button>
-        </div>
-
-        <label class="toggle-row">
-          <input type="checkbox" id="highResToggle" />
-          <span>高解析模式（拍營養標示 / 手搖飲貼紙時勾選）</span>
-        </label>
+        <button class="paste-hero-btn" id="pasteClipboardBtn" type="button">📋 一鍵讀取剪貼簿並解析</button>
 
         <div class="field">
-          <label for="noteInput">文字備註（選填）</label>
-          <textarea id="noteInput" placeholder="例：飯吃一半、雞腿去皮、無糖去冰；沒拍照也可直接輸入餐點"></textarea>
+          <label for="pasteInput">或長按下方貼上（貼上後會自動解析）</label>
+          <textarea id="pasteInput" class="paste-area" placeholder="貼上手機版 Gemini 的回覆文字，支援專屬 Gem 的【飲食紀錄】標準格式，也相容一般自然語言回覆（例如：熱量 650 kcal、碳水 75g、蛋白質 28g、脂肪 24g）"></textarea>
         </div>
 
-        <button class="btn btn-primary" id="analyzeBtn" type="button">✨ AI 估算熱量與三大營養素</button>
+        <button class="btn btn-ghost" id="parseTextBtn" type="button" style="width:100%;">🔍 解析上方文字</button>
+
+        <div class="paste-tip-bar">
+          <span>還沒在手機 Gemini 建立專屬 Gem？</span>
+          <button class="text-link-btn" id="quickCopyGemBtn" type="button" style="white-space:nowrap;">📋 複製 Gem 指令</button>
+        </div>
       </div>
 
       <!-- 階段二：預覽微調與存檔 -->
       <div id="captureStep2" class="hidden">
-        <div class="card-head">
+        <div class="card-head" style="margin-bottom:6px;">
           <div class="card-title">✅ 確認與微調數值</div>
           <button class="text-link-btn" id="recalcCalBtn" type="button">4/4/9 重算</button>
         </div>
+
+        <div id="parseBadge" class="parse-badge hidden"></div>
 
         <div class="form-row">
           <div class="field">
@@ -1744,12 +1771,15 @@
           </div>
         </div>
 
-        <div class="breakdown-box" id="breakdownBox"></div>
+        <div class="field">
+          <label for="editNote">文字備註（選填）</label>
+          <input type="text" id="editNote" placeholder="例：飯吃一半、去皮、無糖去冰" />
+        </div>
 
-        <label class="toggle-row drive-backup-row hidden" id="driveBackupRow">
-          <input type="checkbox" id="savePhotoToggle" checked />
-          <span>☁️ 同步備份照片至 Google Drive 並附連結</span>
-        </label>
+        <div class="field">
+          <label for="editBreakdown">估算拆解說明（可微調）</label>
+          <textarea id="editBreakdown" style="min-height:68px;font-size:16px;" placeholder="各細項熱量拆解與估算依據"></textarea>
+        </div>
 
         <label class="toggle-row fav-save-row">
           <input type="checkbox" id="saveAsFavToggle" />
@@ -1757,7 +1787,7 @@
         </label>
 
         <div class="review-actions">
-          <button class="btn btn-ghost" id="backToStep1Btn" type="button">返回修改</button>
+          <button class="btn btn-ghost" id="backToStep1Btn" type="button">返回重貼</button>
           <button class="btn btn-primary" id="saveMealBtn" type="button">✅ 確認存入紀錄</button>
         </div>
       </div>
@@ -1881,14 +1911,26 @@
 
     const DEFAULT_GOALS = { calories: 2000, carbs: 220, protein: 130, fat: 65, targetWeight: 0, targetDeficit: 400 };
 
+    const GEMINI_GEM_PROMPT = `你是台灣在地營養估算助手，專精台灣外食（便當、自助餐、麵攤、滷味、超商鮮食、手搖飲）與家庭自煮餐點。
+請根據使用者傳送的照片與文字補充，先簡潔列出各細項估算依據（合理計入台灣外食常見的隱藏烹調油脂；若有拍到營養標示或手搖飲貼紙，優先依標示文字精準計算；若使用者有指定份量如「飯吃一半、去皮、無糖」，務必依指示調整）。
+
+並在每次回覆的「最尾端」，務必固定附上以下純文字區塊，方便使用者直接一鍵複製貼回減重追蹤 App（數字請填單一數值，勿填區間）：
+
+【飲食紀錄】
+餐點：簡短餐點名稱（15字內）
+餐別：早餐/午餐/晚餐/點心（依內容或時間選一）
+熱量：總熱量整數
+碳水：公克數（可含一位小數）
+蛋白：公克數（可含一位小數）
+脂肪：公克數（可含一位小數）
+拆解：一行精簡細項說明`;
+
     let state = {
       activeTab: 'today',
       date: getTodayLocal(),
       dayData: null,
       chartRange: 7,
       chartMode: 'deficit',
-      compressedBase64: '',
-      currentBreakdown: '',
       loadSeq: 0,
       isSyncing: false
     };
@@ -1896,6 +1938,7 @@
     // ===== 啟動與 Service Worker =====
     document.addEventListener('DOMContentLoaded', () => {
       registerServiceWorker();
+      $('gemPromptPreview').textContent = GEMINI_GEM_PROMPT;
       bindEvents();
       syncDateHeaderUI();
 
@@ -1918,6 +1961,14 @@
       if (!('serviceWorker' in navigator)) return;
       const proto = window.location.protocol;
       if (proto === 'https:' || window.location.hostname === 'localhost') {
+        const hadController = Boolean(navigator.serviceWorker.controller);
+        let refreshed = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (hadController && !refreshed) {
+            refreshed = true;
+            window.location.reload();
+          }
+        });
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
     }
@@ -2021,22 +2072,30 @@
       $('closeBurnModalBtn').addEventListener('click', () => $('burnOverlay').classList.remove('show'));
       $('saveBurnManualBtn').addEventListener('click', saveBurnManual);
 
-      // 快記抽屜（兩階段）
+      // 快記抽屜（兩階段：貼上 Gemini 文字 → 智慧解析微調）
       $('closeCaptureBtn').addEventListener('click', closeCaptureSheet);
       $('captureOverlay').addEventListener('click', (e) => {
         if (e.target === $('captureOverlay')) closeCaptureSheet();
       });
-      $('cameraBtn').addEventListener('click', () => $('cameraInput').click());
-      $('galleryBtn').addEventListener('click', () => $('galleryInput').click());
-      $('cameraInput').addEventListener('change', handleFileSelect);
-      $('galleryInput').addEventListener('change', handleFileSelect);
-      $('clearImgBtn').addEventListener('click', clearSelectedImage);
-      $('highResToggle').addEventListener('change', () => {
-        if ($('cameraInput').files[0]) compressImage($('cameraInput').files[0]);
-        else if ($('galleryInput').files[0]) compressImage($('galleryInput').files[0]);
+      $('pasteClipboardBtn').addEventListener('click', handlePasteClipboard);
+      $('pasteInput').addEventListener('paste', () => {
+        setTimeout(() => {
+          const val = $('pasteInput').value.trim();
+          if (val) runPasteParse(val);
+        }, 30);
+      });
+      $('parseTextBtn').addEventListener('click', () => {
+        const val = $('pasteInput').value.trim();
+        if (!val) {
+          showToast('請先貼上 Gemini 的估算文字');
+          $('pasteInput').focus();
+          return;
+        }
+        runPasteParse(val);
       });
       $('manualEntryBtn').addEventListener('click', openManualReview);
-      $('analyzeBtn').addEventListener('click', runAnalysis);
+      $('quickCopyGemBtn').addEventListener('click', copyGemPrompt);
+      $('copyGemPromptBtn').addEventListener('click', copyGemPrompt);
       $('recalcCalBtn').addEventListener('click', () => recalcCalories('editCarbs', 'editProtein', 'editFat', 'editCal'));
       $('backToStep1Btn').addEventListener('click', () => setCaptureStep(1));
       $('saveMealBtn').addEventListener('click', saveCurrentMeal);
@@ -2296,7 +2355,7 @@
       try {
         const res = await callBackend('apiPing', {}, { gasUrl, pin });
         saveConnConfig(gasUrl, pin);
-        setConnStatus('ok', `✅ 連線正常（${res.serverTime || 'OK'}）｜Garmin：${res.hasGarminKey ? '已設定' : '未設'}｜Gemini：${res.hasGeminiKey ? '已設定' : '未設'}`);
+        setConnStatus('ok', `✅ 連線正常（${res.version || 'V11'} · ${res.serverTime || 'OK'}）｜Garmin：${res.hasGarminKey ? '已設定' : '未設'}`);
         showToast('✅ 連線設定已更新');
         loadDayWithCache(state.date, true, true);
       } catch (err) {
@@ -2530,7 +2589,6 @@
           fat: round1(Number(fav.fat) || 0),
           note: '常用餐點一鍵快記',
           breakdown: '',
-          photoUrl: '',
           _pending: true
         },
         ...(next.meals || [])
@@ -2549,8 +2607,7 @@
           protein: fav.protein,
           fat: fav.fat,
           note: '常用餐點一鍵快記',
-          breakdown: '',
-          savePhoto: false
+          breakdown: ''
         });
         state.dayData = fresh;
         setCachedDay(state.date, fresh);
@@ -2662,7 +2719,7 @@
       }
     }
 
-    // ===== 快記抽屜與拍照壓縮 =====
+    // ===== 快記抽屜與純本機雙層智慧解析（0 秒零 API）=====
     function openCaptureSheet(step) {
       setCaptureStep(step || 1);
       $('captureOverlay').classList.add('show');
@@ -2675,112 +2732,255 @@
     function setCaptureStep(step) {
       $('captureStep1').classList.toggle('hidden', step !== 1);
       $('captureStep2').classList.toggle('hidden', step !== 2);
-      updateDriveBackupVisibility();
     }
 
-    function handleFileSelect(e) {
-      const file = e.target.files && e.target.files[0];
-      if (file) compressImage(file);
-    }
-
-    function compressImage(file) {
-      const highRes = $('highResToggle').checked;
-      const maxEdge = highRes ? 1280 : 960;
-      const quality = highRes ? 0.84 : 0.75;
-
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          let { width, height } = img;
-          if (width > maxEdge || height > maxEdge) {
-            if (width >= height) {
-              height = Math.round((height * maxEdge) / width);
-              width = maxEdge;
-            } else {
-              width = Math.round((width * maxEdge) / height);
-              height = maxEdge;
-            }
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-
-          const dataUrl = canvas.toDataURL('image/jpeg', quality);
-          state.compressedBase64 = dataUrl.split(',')[1];
-          const origKB = Math.round(file.size / 1024);
-          const compKB = Math.round((state.compressedBase64.length * 3) / 4 / 1024);
-          $('previewImg').src = dataUrl;
-          $('compressInfo').textContent = `壓縮：${origKB}KB → ${compKB}KB (${width}×${height})`;
-          $('previewWrap').classList.add('show');
-          updateDriveBackupVisibility();
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function clearSelectedImage() {
-      state.compressedBase64 = '';
-      $('cameraInput').value = '';
-      $('galleryInput').value = '';
-      $('previewImg').src = '';
-      $('previewWrap').classList.remove('show');
-      updateDriveBackupVisibility();
-    }
-
-    function updateDriveBackupVisibility() {
-      $('driveBackupRow').classList.toggle('hidden', !state.compressedBase64);
-    }
-
-    async function runAnalysis() {
-      const note = $('noteInput').value.trim();
-      if (!state.compressedBase64 && !note) {
-        showToast('請先拍照、選照片，或在備註欄輸入餐點內容');
-        return;
-      }
-      const btn = $('analyzeBtn');
-      btn.disabled = true;
-      btn.textContent = '⏳ Gemini 3.8 Flash 估算中...';
+    async function copyGemPrompt() {
       try {
-        const res = await callBackend('apiAnalyzeMeal', {
-          imageBase64: state.compressedBase64,
-          mimeType: 'image/jpeg',
-          note,
-          highRes: $('highResToggle').checked
-        });
-        openReviewStep(res);
-        showToast('✨ 估算完成！確認數值後即可存入');
-      } catch (err) {
-        handleAuthErrorIfNeeded(err);
-        showToast('估算失敗：' + err.message, 4200);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '✨ AI 估算熱量與三大營養素';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(GEMINI_GEM_PROMPT);
+          showToast('✅ 已複製 Gem 專用指令，直接貼到手機 Gemini 即可', 3000);
+          return;
+        }
+      } catch (_) {}
+      // iOS 舊版 / 非 HTTPS fallback
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = GEMINI_GEM_PROMPT;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('✅ 已複製 Gem 專用指令，直接貼到手機 Gemini 即可', 3000);
+      } catch (_) {
+        switchTab('settings');
+        showToast('請長按「設定」頁的指令文字手動複製', 3000);
       }
+    }
+
+    async function handlePasteClipboard() {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text && text.trim()) {
+            $('pasteInput').value = text.trim();
+            runPasteParse(text.trim());
+            return;
+          }
+          showToast('剪貼簿目前是空的，請先在 Gemini 按複製', 2600);
+          return;
+        } catch (_) {
+          // Safari 若未授權直接讀取，改引導長按貼上
+        }
+      }
+      $('pasteInput').focus();
+      showToast('請在下方文字框長按「貼上」，會自動完成解析', 2800);
+    }
+
+    function runPasteParse(rawText) {
+      const parsed = parseGeminiNutritionText(rawText);
+      openReviewStep(parsed);
+      if (parsed.mode === 'json' || parsed.mode === 'gem') {
+        showToast('⚡ 解析成功！確認數字即可存入', 1800);
+      } else {
+        showToast('✨ 已擷取數值，請核對後存入', 2400);
+      }
+    }
+
+    function normalizeMealTypeStr(val) {
+      const s = String(val || '').trim();
+      if (s.includes('早')) return '早餐';
+      if (s.includes('午')) return '午餐';
+      if (s.includes('晚')) return '晚餐';
+      if (s.includes('點') || s.includes('零') || s.includes('宵')) return '點心';
+      return '';
+    }
+
+    function parseSmartNumber(str) {
+      if (str === null || str === undefined) return null;
+      const cleaned = String(str).replace(/,/g, '').replace(/[＊*`]/g, '').trim();
+      if (!cleaned) return null;
+      // 若為區間值（例：650-720、25～30、650 to 720）自動取中間值
+      const rangeMatch = cleaned.match(/(\d+(?:\.\d+)?)\s*(?:-|–|—|~|～|到|至|to)\s*(\d+(?:\.\d+)?)/i);
+      if (rangeMatch) {
+        const a = parseFloat(rangeMatch[1]);
+        const b = parseFloat(rangeMatch[2]);
+        if (!isNaN(a) && !isNaN(b)) return (a + b) / 2;
+      }
+      const single = cleaned.match(/(\d+(?:\.\d+)?)/);
+      if (!single) return null;
+      const n = parseFloat(single[1]);
+      return isNaN(n) ? null : n;
+    }
+
+    function parseGeminiNutritionText(rawInput) {
+      const raw = String(rawInput || '').trim();
+      const result = {
+        mode: 'fuzzy',
+        meal_name: '',
+        mealType: guessMealType(),
+        calories: '',
+        carbs: '',
+        protein: '',
+        fat: '',
+        note: '',
+        breakdown: ''
+      };
+
+      // 0. JSON 模式（若貼上的內容含完整 JSON 物件）
+      const jsonMatch = raw.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        try {
+          const obj = JSON.parse(jsonMatch[0]);
+          const hasCal = obj.calories !== undefined || obj['熱量'] !== undefined;
+          if (hasCal) {
+            result.mode = 'json';
+            result.meal_name = String(obj.meal_name || obj['餐點'] || obj['餐點名稱'] || '').trim();
+            const mt = normalizeMealTypeStr(obj.mealType || obj['餐別']);
+            if (mt) result.mealType = mt;
+            const c = parseSmartNumber(obj.calories ?? obj['熱量']);
+            const cb = parseSmartNumber(obj.carbs ?? obj['碳水'] ?? obj['碳水化合物']);
+            const p = parseSmartNumber(obj.protein ?? obj['蛋白'] ?? obj['蛋白質']);
+            const f = parseSmartNumber(obj.fat ?? obj['脂肪']);
+            if (c !== null) result.calories = Math.max(0, Math.round(c));
+            if (cb !== null) result.carbs = Math.max(0, round1(cb));
+            if (p !== null) result.protein = Math.max(0, round1(p));
+            if (f !== null) result.fat = Math.max(0, round1(f));
+            result.note = String(obj.note || obj['備註'] || '').trim();
+            result.breakdown = String(obj.breakdown || obj['拆解'] || '').trim();
+            return result;
+          }
+        } catch (_) {}
+      }
+
+      // 1. 第 1 層：Gem 標準格式精準解析（優先鎖定【飲食紀錄】區塊）
+      const markerIdx = raw.search(/【\s*飲食紀錄\s*】/);
+      if (markerIdx !== -1) {
+        const block = raw.slice(markerIdx);
+        const lines = block.split(/\r?\n/).map((l) => l.replace(/^[\s\-*•>]+/, '').replace(/\*\*/g, '').trim()).filter(Boolean);
+        let hits = 0;
+        lines.forEach((line) => {
+          const m = line.match(/^([^：:]+)[：:]\s*(.+)$/);
+          if (!m) return;
+          const k = m[1].trim();
+          const v = m[2].trim();
+          if (/^(餐點名稱|餐點|品名)$/.test(k)) {
+            result.meal_name = v.slice(0, 40);
+          } else if (/^餐別$/.test(k)) {
+            const mt = normalizeMealTypeStr(v);
+            if (mt) result.mealType = mt;
+          } else if (/^(總熱量|熱量|卡路里)$/.test(k)) {
+            const n = parseSmartNumber(v);
+            if (n !== null) { result.calories = Math.max(0, Math.round(n)); hits++; }
+          } else if (/^(碳水化合物|碳水)$/.test(k)) {
+            const n = parseSmartNumber(v);
+            if (n !== null) { result.carbs = Math.max(0, round1(n)); hits++; }
+          } else if (/^(蛋白質|蛋白)$/.test(k)) {
+            const n = parseSmartNumber(v);
+            if (n !== null) { result.protein = Math.max(0, round1(n)); hits++; }
+          } else if (/^(總脂肪|脂肪)$/.test(k)) {
+            const n = parseSmartNumber(v);
+            if (n !== null) { result.fat = Math.max(0, round1(n)); hits++; }
+          } else if (/^(估算拆解|拆解|細項)$/.test(k)) {
+            result.breakdown = v;
+          } else if (/^(備註|文字備註)$/.test(k)) {
+            result.note = v;
+          }
+        });
+
+        if (hits >= 2) {
+          result.mode = 'gem';
+          if (!result.breakdown && markerIdx > 0) {
+            result.breakdown = raw.slice(0, markerIdx).replace(/\*\*/g, '').trim().slice(0, 260);
+          }
+          if (result.calories === '' && (result.carbs !== '' || result.protein !== '' || result.fat !== '')) {
+            result.calories = Math.round((Number(result.carbs) || 0) * 4 + (Number(result.protein) || 0) * 4 + (Number(result.fat) || 0) * 9);
+          }
+          return result;
+        }
+      }
+
+      // 2. 第 2 層：模糊自然語言容錯解析（支援 Markdown 粗體、表格、條列、區間值）
+      const plain = raw
+        .replace(/\*\*/g, '')
+        .replace(/`/g, '')
+        .replace(/\|/g, ' : ');
+
+      const calRegex = /(?:總熱量|總計|合計|預估熱量|熱量|卡路里)[^0-9\n]{0,12}(\d{1,4}(?:,\d{3})*(?:\.\d+)?(?:\s*(?:-|–|—|~|～|至|到|to)\s*\d{1,4}(?:,\d{3})*(?:\.\d+)?)?)/i;
+      const carbsRegex = /(?:碳水化合物|碳水|醣類)[^0-9\n]{0,12}(\d+(?:\.\d+)?(?:\s*(?:-|–|—|~|～|至|到|to)\s*\d+(?:\.\d+)?)?)/i;
+      const proRegex = /(?:蛋白質|蛋白)[^0-9\n]{0,12}(\d+(?:\.\d+)?(?:\s*(?:-|–|—|~|～|至|到|to)\s*\d+(?:\.\d+)?)?)/i;
+      const fatRegex = /(?:總脂肪|脂肪)[^0-9\n]{0,12}(\d+(?:\.\d+)?(?:\s*(?:-|–|—|~|～|至|到|to)\s*\d+(?:\.\d+)?)?)/i;
+      const nameRegex = /(?:餐點名稱|餐點|品名|菜名)[：:\s]+([^\n]{1,32})/;
+
+      const calM = plain.match(calRegex) || plain.match(/(\d{2,4}(?:,\d{3})?(?:\s*(?:-|–|—|~|～|至|到)\s*\d{2,4}(?:,\d{3})?)?)\s*(?:kcal|大卡|卡路里)/i);
+      const carbsM = plain.match(carbsRegex);
+      const proM = plain.match(proRegex);
+      const fatM = plain.match(fatRegex);
+      const nameM = plain.match(nameRegex);
+
+      if (calM) result.calories = Math.max(0, Math.round(parseSmartNumber(calM[1]) || 0));
+      if (carbsM) result.carbs = Math.max(0, round1(parseSmartNumber(carbsM[1]) || 0));
+      if (proM) result.protein = Math.max(0, round1(parseSmartNumber(proM[1]) || 0));
+      if (fatM) result.fat = Math.max(0, round1(parseSmartNumber(fatM[1]) || 0));
+      if (nameM) result.meal_name = nameM[1].trim().slice(0, 30);
+
+      // 若找不到名稱，取第一行精簡文字當候選名稱
+      if (!result.meal_name) {
+        const firstLine = plain.split(/\r?\n/).map((l) => l.replace(/^[#\-*•>\s]+/, '').trim()).find((l) => l.length >= 2 && l.length <= 28);
+        if (firstLine && !/^(好的|這份|以下是|根據|總熱量|熱量)/.test(firstLine)) {
+          result.meal_name = firstLine;
+        }
+      }
+
+      const mtFallback = normalizeMealTypeStr(plain.slice(0, 120));
+      if (mtFallback) result.mealType = mtFallback;
+
+      if (result.calories === '' && (result.carbs !== '' || result.protein !== '' || result.fat !== '')) {
+        result.calories = Math.round((Number(result.carbs) || 0) * 4 + (Number(result.protein) || 0) * 4 + (Number(result.fat) || 0) * 9);
+      }
+
+      result.breakdown = raw.replace(/\*\*/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 400);
+      return result;
     }
 
     function openManualReview() {
       openReviewStep({
-        meal_name: $('noteInput').value.trim() || '',
+        mode: 'manual',
+        meal_name: '',
+        mealType: guessMealType(),
         calories: '', carbs: '', protein: '', fat: '',
-        breakdown: '手動輸入模式（可直接填寫營養標示數值）'
+        note: '',
+        breakdown: ''
       });
     }
 
     function openReviewStep(data) {
       $('editName').value = data.meal_name || '';
-      $('editType').value = guessMealType();
-      $('editCal').value = data.calories !== '' ? data.calories : '';
-      $('editCarbs').value = data.carbs !== '' ? data.carbs : '';
-      $('editProtein').value = data.protein !== '' ? data.protein : '';
-      $('editFat').value = data.fat !== '' ? data.fat : '';
+      $('editType').value = ['早餐', '午餐', '晚餐', '點心'].includes(data.mealType) ? data.mealType : guessMealType();
+      $('editCal').value = data.calories !== '' && data.calories !== undefined ? data.calories : '';
+      $('editCarbs').value = data.carbs !== '' && data.carbs !== undefined ? data.carbs : '';
+      $('editProtein').value = data.protein !== '' && data.protein !== undefined ? data.protein : '';
+      $('editFat').value = data.fat !== '' && data.fat !== undefined ? data.fat : '';
+      $('editNote').value = data.note || '';
+      $('editBreakdown').value = data.breakdown || '';
       $('saveAsFavToggle').checked = false;
-      state.currentBreakdown = data.breakdown || '';
-      $('breakdownBox').textContent = state.currentBreakdown
-        ? 'AI 估算拆解：\n' + state.currentBreakdown
-        : '無拆解說明';
+
+      const badge = $('parseBadge');
+      badge.classList.remove('hidden', 'fuzzy', 'manual');
+      if (data.mode === 'gem') {
+        badge.textContent = '✨ Gem 標準格式精準解析';
+      } else if (data.mode === 'json') {
+        badge.textContent = '✨ JSON 格式精準解析';
+      } else if (data.mode === 'manual') {
+        badge.textContent = '⌨️ 手動輸入模式';
+        badge.classList.add('manual');
+      } else {
+        badge.textContent = '✨ 智慧擷取數值，請核對';
+        badge.classList.add('fuzzy');
+      }
       setCaptureStep(2);
     }
 
@@ -2800,7 +3000,6 @@
         return;
       }
 
-      const willSavePhoto = Boolean(state.compressedBase64 && $('savePhotoToggle').checked);
       const willSaveFav = Boolean($('saveAsFavToggle').checked);
       const payload = {
         date: state.date,
@@ -2810,11 +3009,8 @@
         carbs: Math.max(0, round1(Number($('editCarbs').value) || 0)),
         protein: Math.max(0, round1(Number($('editProtein').value) || 0)),
         fat: Math.max(0, round1(Number($('editFat').value) || 0)),
-        note: $('noteInput').value.trim(),
-        breakdown: state.currentBreakdown,
-        savePhoto: willSavePhoto,
-        imageBase64: willSavePhoto ? state.compressedBase64 : '',
-        mimeType: 'image/jpeg',
+        note: $('editNote').value.trim(),
+        breakdown: $('editBreakdown').value.trim(),
         saveAsFavorite: willSaveFav
       };
 
@@ -2833,9 +3029,8 @@
           fat: payload.fat,
           note: payload.note,
           breakdown: payload.breakdown,
-          photoUrl: '',
           _pending: true,
-          _pendingLabel: willSavePhoto ? '備份照片中…' : '同步中…'
+          _pendingLabel: '同步中…'
         },
         ...(next.meals || [])
       ];
@@ -2852,13 +3047,12 @@
       }
 
       closeCaptureSheet();
-      clearSelectedImage();
-      $('noteInput').value = '';
+      $('pasteInput').value = '';
       setCaptureStep(1);
       commitLocal(next);
       switchTab('today');
-      showToast(willSavePhoto ? '✅ 已入帳，照片背景備份中' : '✅ 已快速存入紀錄', 2200);
-      setSyncPill('syncing', willSavePhoto ? '上傳照片' : '寫入中');
+      showToast(willSaveFav ? '✅ 已存入紀錄並加入常用餐點' : '✅ 已快速存入紀錄', 2000);
+      setSyncPill('syncing', '寫入中');
 
       try {
         const fresh = await callBackend('apiSaveMeal', payload);
@@ -2933,7 +3127,7 @@
     }
 
     async function deleteMeal(id, name) {
-      if (!confirm(`確定要刪除「${name}」這筆紀錄嗎？（若有雲端照片也會移至垃圾桶）`)) return;
+      if (!confirm(`確定要刪除「${name}」這筆紀錄嗎？`)) return;
       const prev = cloneDay(ensureDayObj());
       const next = cloneDay(prev);
       next.meals = (next.meals || []).filter((m) => m.id !== id);
@@ -3096,12 +3290,11 @@
     function renderMeals(meals) {
       $('mealCount').textContent = `${meals.length} 筆`;
       if (!meals.length) {
-        $('mealList').innerHTML = '<div class="empty-box">這一天還沒有紀錄，點常用餐點或下方 📷 開始記錄！</div>';
+        $('mealList').innerHTML = '<div class="empty-box">這一天還沒有紀錄，點常用餐點或下方 ＋ 貼上記錄！</div>';
         return;
       }
       $('mealList').innerHTML = meals.map((m) => {
         const pending = Boolean(m._pending || isPendingId(m.id));
-        const safeUrl = sanitizeUrl(m.photoUrl);
         return `
           <div class="meal-item${pending ? ' pending' : ''}">
             <div class="meal-info">
@@ -3113,7 +3306,6 @@
               <div class="meal-name">${escapeHtml(m.meal_name)}</div>
               <div class="meal-macros"><b>${m.calories} kcal</b> · 碳 ${m.carbs}g · 蛋 ${m.protein}g · 脂 ${m.fat}g</div>
               ${m.note ? `<div class="meal-note">備註：${escapeHtml(m.note)}</div>` : ''}
-              ${safeUrl ? `<a class="photo-link" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">📷 查看雲端照片</a>` : ''}
             </div>
             <div class="meal-actions">
               <button class="action-icon edit" data-id="${escapeHtml(m.id)}" type="button" ${pending ? 'disabled' : ''} title="編輯">✏️</button>
