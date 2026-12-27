@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ai-diet-pwa-v1';
+const CACHE_NAME = 'ai-diet-pwa-v2';
 const APP_SHELL = [
   './',
   './index.html',
