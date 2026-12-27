@@ -1,0 +1,25 @@
+{
+  "name": "AI 飲食熱量與減重紀錄",
+  "short_name": "飲食減重",
+  "description": "個人 AI 拍照算熱量、Garmin 熱量赤字與體重趨勢追蹤工具",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0f766e",
+  "background_color": "#f2f5f8",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
