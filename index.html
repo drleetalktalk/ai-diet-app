@@ -1294,6 +1294,62 @@
     }
 
     /* ===== Toast 提示 ===== */
+    .hero-formula {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      background: rgba(204, 251, 241, 0.55);
+      border: 1px solid rgba(153, 246, 228, 0.9);
+      border-radius: 9px;
+      padding: 5px 9px;
+      margin: 0 0 10px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+    .mode-badge.static {
+      background: #e2e8f0;
+      color: #475569;
+    }
+    .tdee-cal-card {
+      border: 1px solid #bfdbfe;
+      background: linear-gradient(155deg, #ffffff 0%, #eff6ff 100%);
+    }
+    .tdee-cal-card.ready {
+      border-color: #99f6e4;
+      background: linear-gradient(155deg, #ffffff 0%, #f0fdfa 100%);
+    }
+    .tdee-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .tdee-cell {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      border-radius: 9px;
+      padding: 7px 5px;
+      text-align: center;
+    }
+    .tdee-cell .k { font-size: 0.67rem; color: var(--muted); font-weight: 700; }
+    .tdee-cell .v { font-size: 0.85rem; font-weight: 800; margin-top: 2px; color: var(--text); }
+    .tdee-cell .v.good { color: var(--primary); }
+    .tdee-cell .v.warn { color: #b45309; }
+    .tdee-cell .s { font-size: 0.64rem; color: var(--muted); margin-top: 1px; }
+
     .toast {
       position: fixed;
       left: 50%;
@@ -1351,7 +1407,7 @@
       <div class="card hero-card">
         <div class="hero-top-row">
           <div class="hero-cal-wrap">
-            <div class="hero-label">今日飲食攝取</div>
+            <div class="hero-label">今日飲食攝取 <span class="mode-badge" id="capModeBadge">⚡ 浮動上限</span></div>
             <div class="hero-cal"><span id="sumCal" style="font-size:1.95rem;font-weight:900;color:var(--text);margin:0;">0</span><span>/ <span id="goalCal">2000</span> kcal</span></div>
           </div>
           <div class="hero-deficit-box">
@@ -1366,8 +1422,10 @@
 
         <div class="hero-sub-stats">
           <span id="heroRemainText">剩餘 <b>2000</b> kcal</span>
-          <span id="heroBurnText">Garmin 總消耗 <b>--</b></span>
+          <span id="heroBurnText">預估 TDEE <b>--</b></span>
         </div>
+
+        <div class="hero-formula hidden" id="heroFormulaBar"></div>
 
         <div class="macros-grid">
           <div class="macro-tile">
@@ -1504,6 +1562,32 @@
           <div class="audit-advice" id="auditAdvice">持續記錄飲食、消耗與體重後，自動比對理論與實際變化。</div>
         </div>
       </div>
+
+      <!-- TDEE 自動校正報告（近 28 天實測） -->
+      <div class="card tdee-cal-card" id="tdeeCalBox">
+        <div class="card-head" style="margin-bottom:8px;">
+          <div class="card-title">🧠 TDEE 自動校正報告 <span style="font-size:0.72rem;font-weight:600;color:var(--muted);">近 28 天</span></div>
+          <span class="audit-badge" id="tdeeCalBadge">⏳ 累積中</span>
+        </div>
+        <div class="tdee-grid">
+          <div class="tdee-cell">
+            <div class="k">Garmin 日均消耗</div>
+            <div class="v" id="tdeeGarminAvg">--</div>
+            <div class="s" id="tdeeDaysSub">0 天完整</div>
+          </div>
+          <div class="tdee-cell">
+            <div class="k">實測真實 TDEE</div>
+            <div class="v" id="tdeeMeasuredVal">--</div>
+            <div class="s" id="tdeeSpanSub">依均重反推</div>
+          </div>
+          <div class="tdee-cell">
+            <div class="k">誤差校正偏移</div>
+            <div class="v" id="tdeeBiasVal">0 kcal</div>
+            <div class="s" id="tdeeConfSub">限幅 ±450</div>
+          </div>
+        </div>
+        <div class="audit-advice" id="tdeeCalAdvice">累積至少 7 天完整「飲食＋消耗」與跨週 7 日均重後，系統將自動計算實測 TDEE 並修正每日浮動上限。</div>
+      </div>
     </section>
 
     <!-- ==================== 分頁 3：運動 ==================== -->
@@ -1567,7 +1651,7 @@
         </div>
         <div class="num-grid">
           <div class="field">
-            <label for="setCal">參考飲食上限 (kcal)</label>
+            <label for="setCal">備用固定上限 (kcal，關閉動態時用)</label>
             <input type="number" id="setCal" min="500" step="10" />
           </div>
           <div class="field">
@@ -1592,6 +1676,44 @@
           </div>
         </div>
         <button class="btn btn-primary" id="saveGoalsBtn" type="button">💾 儲存每日目標</button>
+      </div>
+
+      <!-- 身體參數與動態 TDEE 設定 -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">🧠 身體參數與動態 TDEE 設定</div>
+        </div>
+        <label class="toggle-row">
+          <input type="checkbox" id="cfgDynamicCap" checked />
+          <span>⚡ 啟用動態浮動飲食上限（隨 Garmin 活動消耗自動加減）</span>
+        </label>
+        <label class="toggle-row" style="margin-bottom:12px;">
+          <input type="checkbox" id="cfgAutoCalibrate" checked />
+          <span>🧠 啟用實測 TDEE 自動校正（依近 28 天體重趨勢修正誤差）</span>
+        </label>
+        <div class="num-grid">
+          <div class="field">
+            <label for="cfgHeightCm">身高 (cm)</label>
+            <input type="number" id="cfgHeightCm" inputmode="decimal" min="100" max="230" step="0.5" />
+          </div>
+          <div class="field">
+            <label for="cfgAge">年齡 (歲)</label>
+            <input type="number" id="cfgAge" inputmode="numeric" min="15" max="100" step="1" />
+          </div>
+          <div class="field">
+            <label for="cfgSex">生理性別</label>
+            <select id="cfgSex">
+              <option value="M">男性</option>
+              <option value="F">女性</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cfgMinCalories">最低安全下限 (kcal)</label>
+            <input type="number" id="cfgMinCalories" inputmode="numeric" min="1000" max="2500" step="50" />
+          </div>
+        </div>
+        <div class="conn-status-box" id="tdeeBaselinePreview" style="margin-bottom:10px;">基準 BMR 計算中...</div>
+        <button class="btn btn-primary" id="saveTdeeCfgBtn" type="button">💾 儲存動態 TDEE 設定</button>
       </div>
 
       <!-- 常用固定餐點管理 -->
@@ -1904,12 +2026,15 @@
     const STORAGE_CONN = 'diet_conn_cfg_v1';
     const STORAGE_CACHE = 'diet_day_cache_v1';
     const STORAGE_LAST_SYNC = 'diet_last_sync_v1';
+    const STORAGE_TDEE_CFG = 'diet_tdee_cfg_v1';
     const MAX_CACHED_DAYS = 35;
     const AUTO_REFRESH_MS = 3 * 60 * 1000;
 
     const $ = (id) => document.getElementById(id);
 
     const DEFAULT_GOALS = { calories: 2000, carbs: 220, protein: 130, fat: 65, targetWeight: 0, targetDeficit: 400 };
+    const DEFAULT_TDEE_CFG = { heightCm: 175, age: 39, sex: 'M', dynamicCap: true, autoCalibrate: true, minCalories: 1400 };
+    const FALLBACK_WEIGHT_KG = 78;
 
     const GEMINI_GEM_PROMPT = `你是台灣在地營養估算助手，專精台灣外食（便當、自助餐、麵攤、滷味、超商鮮食、手搖飲）與家庭自煮餐點。
 請根據使用者傳送的照片與文字補充，先簡潔列出各細項估算依據（合理計入台灣外食常見的隱藏烹調油脂；若有拍到營養標示或手搖飲貼紙，優先依標示文字精準計算；若使用者有指定份量如「飯吃一半、去皮、無糖」，務必依指示調整）。
@@ -1939,6 +2064,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       registerServiceWorker();
       $('gemPromptPreview').textContent = GEMINI_GEM_PROMPT;
+      populateTdeeForm(loadTdeeConfig());
       bindEvents();
       syncDateHeaderUI();
 
@@ -2113,8 +2239,9 @@
         if (e.target === $('burnOverlay')) $('burnOverlay').classList.remove('show');
       });
 
-      // 設定頁：目標、常用餐點、連線設定
+      // 設定頁：目標、動態 TDEE 參數、常用餐點、連線設定
       $('saveGoalsBtn').addEventListener('click', saveGoals);
+      $('saveTdeeCfgBtn').addEventListener('click', handleSaveTdeeCfg);
       $('addFavBtn').addEventListener('click', addFavoriteFromSettings);
       $('favManageList').addEventListener('click', (e) => {
         const btn = e.target.closest('.del-fav-btn');
@@ -2152,6 +2279,7 @@
       else if (tab === 'settings') {
         $('viewSettings').classList.add('active');
         populateGoalsForm();
+        populateTdeeForm(loadTdeeConfig());
         renderFavManageList();
       }
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -3195,17 +3323,298 @@
       }
     }
 
+    // ===== 動態 TDEE 設定與實測自動校正引擎 =====
+    function loadTdeeConfig() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_TDEE_CFG) || '{}') || {};
+        return {
+          heightCm: Math.max(100, Math.min(230, Number(raw.heightCm) || DEFAULT_TDEE_CFG.heightCm)),
+          age: Math.max(15, Math.min(100, Math.round(Number(raw.age) || DEFAULT_TDEE_CFG.age))),
+          sex: raw.sex === 'F' ? 'F' : 'M',
+          dynamicCap: raw.dynamicCap !== undefined ? Boolean(raw.dynamicCap) : DEFAULT_TDEE_CFG.dynamicCap,
+          autoCalibrate: raw.autoCalibrate !== undefined ? Boolean(raw.autoCalibrate) : DEFAULT_TDEE_CFG.autoCalibrate,
+          minCalories: Math.max(1000, Math.min(2500, Math.round(Number(raw.minCalories) || DEFAULT_TDEE_CFG.minCalories)))
+        };
+      } catch (_) {
+        return Object.assign({}, DEFAULT_TDEE_CFG);
+      }
+    }
+
+    function saveTdeeConfig(cfg) {
+      localStorage.setItem(STORAGE_TDEE_CFG, JSON.stringify(cfg));
+    }
+
+    function populateTdeeForm(cfg) {
+      $('cfgDynamicCap').checked = Boolean(cfg.dynamicCap);
+      $('cfgAutoCalibrate').checked = Boolean(cfg.autoCalibrate);
+      $('cfgHeightCm').value = cfg.heightCm;
+      $('cfgAge').value = cfg.age;
+      $('cfgSex').value = cfg.sex;
+      $('cfgMinCalories').value = cfg.minCalories;
+    }
+
+    function handleSaveTdeeCfg() {
+      const cfg = {
+        dynamicCap: Boolean($('cfgDynamicCap').checked),
+        autoCalibrate: Boolean($('cfgAutoCalibrate').checked),
+        heightCm: Math.max(100, Math.min(230, Number($('cfgHeightCm').value) || DEFAULT_TDEE_CFG.heightCm)),
+        age: Math.max(15, Math.min(100, Math.round(Number($('cfgAge').value) || DEFAULT_TDEE_CFG.age))),
+        sex: $('cfgSex').value === 'F' ? 'F' : 'M',
+        minCalories: Math.max(1000, Math.min(2500, Math.round(Number($('cfgMinCalories').value) || DEFAULT_TDEE_CFG.minCalories)))
+      };
+      saveTdeeConfig(cfg);
+      populateTdeeForm(cfg);
+      if (state.dayData) renderAll(state.dayData);
+      showToast('✅ 已更新動態 TDEE 與浮動上限設定', 2000);
+    }
+
+    function calcMedian(arr) {
+      if (!arr || !arr.length) return 0;
+      const sorted = arr.slice().sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    }
+
+    function dateDiffDays(startStr, endStr) {
+      const p1 = startStr.split('-');
+      const p2 = endStr.split('-');
+      const d1 = new Date(Number(p1[0]), Number(p1[1]) - 1, Number(p1[2]), 12, 0, 0);
+      const d2 = new Date(Number(p2[0]), Number(p2[1]) - 1, Number(p2[2]), 12, 0, 0);
+      return Math.round((d2 - d1) / 86400000);
+    }
+
+    function calcBaselineBmr(data, cfg) {
+      const refWeight = (data && data.dayWeight && data.dayWeight.weight > 0)
+        ? data.dayWeight.weight
+        : ((data && data.latestWeight && data.latestWeight.weight > 0) ? data.latestWeight.weight : FALLBACK_WEIGHT_KG);
+      const mifflin = Math.round(10 * refWeight + 6.25 * cfg.heightCm - 5 * cfg.age + (cfg.sex === 'F' ? -161 : 5));
+      const today = getTodayLocal();
+      const validBmrs = ((data && data.trend36d) || [])
+        .filter((d) => d.date < today && d.bmr >= 1200 && d.bmr <= 3200)
+        .map((d) => d.bmr);
+      const garminMedianBmr = validBmrs.length >= 3 ? Math.round(calcMedian(validBmrs)) : 0;
+      return {
+        bmr: garminMedianBmr > 0 ? garminMedianBmr : mifflin,
+        source: garminMedianBmr > 0 ? `Garmin 均BMR (${validBmrs.length}日)` : 'Mifflin-St Jeor 公式',
+        mifflinBmr: mifflin,
+        garminMedianBmr,
+        refWeight: round1(refWeight)
+      };
+    }
+
+    function findNearestMaIndex(win, targetIdx) {
+      const offsets = [0, -1, 1, -2, 2];
+      for (let i = 0; i < offsets.length; i++) {
+        const idx = targetIdx + offsets[i];
+        if (idx >= 0 && idx < win.length && win[idx].ma7 !== null && win[idx].ma7 > 0) {
+          return idx;
+        }
+      }
+      return -1;
+    }
+
+    function calcAdaptiveTdee(data, cfg) {
+      const today = getTodayLocal();
+      const enriched = attachWeightMA((data && data.trend36d) || []);
+      const completedAll = enriched.filter((d) => d.date < today);
+      const win = completedAll.slice(-28);
+
+      const completeIndices = [];
+      win.forEach((d, idx) => {
+        if (d.count > 0 && d.calories >= 500 && d.burnTotal >= 1200) {
+          completeIndices.push(idx);
+        }
+      });
+
+      if (completeIndices.length < 7) {
+        return { ready: false, enabled: cfg.autoCalibrate, completeDays: completeIndices.length, spanDays: 0, appliedBias: 0, reason: 'complete' };
+      }
+
+      const startMaIdx = findNearestMaIndex(win, completeIndices[0]);
+      const endMaIdx = findNearestMaIndex(win, completeIndices[completeIndices.length - 1]);
+      if (startMaIdx === -1 || endMaIdx === -1 || endMaIdx <= startMaIdx) {
+        return { ready: false, enabled: cfg.autoCalibrate, completeDays: completeIndices.length, spanDays: 0, appliedBias: 0, reason: 'weight' };
+      }
+
+      const maSpanDays = dateDiffDays(win[startMaIdx].date, win[endMaIdx].date);
+      if (maSpanDays < 7) {
+        return { ready: false, enabled: cfg.autoCalibrate, completeDays: completeIndices.length, spanDays: maSpanDays, appliedBias: 0, reason: 'span' };
+      }
+
+      const completeDays = completeIndices.map((idx) => win[idx]);
+      const avgIntake = completeDays.reduce((s, d) => s + d.calories, 0) / completeDays.length;
+      const avgGarminBurn = completeDays.reduce((s, d) => s + d.burnTotal, 0) / completeDays.length;
+      const startMa = win[startMaIdx].ma7;
+      const endMa = win[endMaIdx].ma7;
+      const weightDeltaKg = endMa - startMa;
+      const dailyEnergyDelta = (weightDeltaKg * 7700) / maSpanDays;
+      const measuredTdee = Math.round(avgIntake - dailyEnergyDelta);
+      const rawBias = Math.round(measuredTdee - avgGarminBurn);
+      const confidence = Math.min(1, completeDays.length / 14);
+      const clampedBias = Math.max(-450, Math.min(450, Math.round(rawBias * confidence)));
+      const appliedBias = cfg.autoCalibrate ? clampedBias : 0;
+
+      return {
+        ready: true,
+        enabled: cfg.autoCalibrate,
+        completeDays: completeDays.length,
+        spanDays: maSpanDays,
+        avgIntake: Math.round(avgIntake),
+        avgGarminBurn: Math.round(avgGarminBurn),
+        startMa: round1(startMa),
+        endMa: round1(endMa),
+        weightDeltaKg: Math.round(weightDeltaKg * 100) / 100,
+        measuredTdee,
+        rawBias,
+        clampedBias,
+        appliedBias,
+        confidencePct: Math.round(confidence * 100),
+        startLabel: win[startMaIdx].label,
+        endLabel: win[endMaIdx].label
+      };
+    }
+
+    function calcDayBudget(data, cfg, bmrInfo, calInfo) {
+      const g = (data && data.goals) || DEFAULT_GOALS;
+      const targetDeficit = Number(g.targetDeficit) || 400;
+      const staticCap = Number(g.calories) || 1700;
+      const minCap = Math.max(1000, Number(cfg.minCalories) || 1400);
+      const burn = (data && data.dayBurn) || null;
+      const bias = calInfo.appliedBias || 0;
+      const today = getTodayLocal();
+      const isLiveDay = data && data.date >= today;
+
+      if (!cfg.dynamicCap) {
+        return {
+          mode: 'static',
+          effectiveCap: staticCap,
+          effectiveTdee: (burn && burn.total > 0) ? Math.max(minCap, burn.total + bias) : 0,
+          formulaText: '',
+          badgeText: '固定上限',
+          isDynamic: false,
+          isLiveDay,
+          bias: 0
+        };
+      }
+
+      if (isLiveDay) {
+        const projectedBmr = Math.max((burn && burn.bmr) || 0, bmrInfo.bmr);
+        const activeBurn = (burn && burn.active) || 0;
+        const effectiveTdee = Math.max(minCap, projectedBmr + activeBurn + bias);
+        const rawCap = effectiveTdee - targetDeficit;
+        const floored = rawCap < minCap;
+        const effectiveCap = Math.max(minCap, Math.round(rawCap));
+        const biasPart = bias !== 0 ? ` ${bias > 0 ? '+' : '−'} 校正 ${Math.abs(bias)}` : '';
+        return {
+          mode: 'dynamic_live',
+          effectiveCap,
+          effectiveTdee,
+          formulaText: `BMR ${projectedBmr} + 活動 ${activeBurn}${biasPart} − 赤字 ${targetDeficit}${floored ? `（已套用下限 ${minCap}）` : ''}`,
+          badgeText: calInfo.ready && calInfo.enabled ? '🧠 浮動＋已校正' : '⚡ 浮動上限',
+          isDynamic: true,
+          isLiveDay: true,
+          bias
+        };
+      }
+
+      if (burn && burn.total > 0) {
+        const effectiveTdee = Math.max(minCap, burn.total + bias);
+        const rawCap = effectiveTdee - targetDeficit;
+        const floored = rawCap < minCap;
+        const effectiveCap = Math.max(minCap, Math.round(rawCap));
+        const biasPart = bias !== 0 ? ` ${bias > 0 ? '+' : '−'} 校正 ${Math.abs(bias)}` : '';
+        return {
+          mode: 'dynamic_past',
+          effectiveCap,
+          effectiveTdee,
+          formulaText: `Garmin ${burn.total}${biasPart} − 赤字 ${targetDeficit}${floored ? `（已套用下限 ${minCap}）` : ''}`,
+          badgeText: calInfo.ready && calInfo.enabled ? '🧠 浮動＋已校正' : '⚡ 浮動上限',
+          isDynamic: true,
+          isLiveDay: false,
+          bias
+        };
+      }
+
+      return {
+        mode: 'static_fallback',
+        effectiveCap: staticCap,
+        effectiveTdee: 0,
+        formulaText: '此日無 Garmin 消耗紀錄，暫用備用固定上限',
+        badgeText: '備用上限',
+        isDynamic: false,
+        isLiveDay: false,
+        bias: 0
+      };
+    }
+
+    function renderTdeeCalCard(calInfo, bmrInfo, cfg) {
+      const box = $('tdeeCalBox');
+      const badge = $('tdeeCalBadge');
+      box.classList.remove('ready');
+      badge.classList.remove('ok', 'warn', 'fast');
+
+      $('tdeeBaselinePreview').textContent =
+        `目前基準 BMR：${bmrInfo.bmr} kcal（來源：${bmrInfo.source}）｜Mifflin 理論值：${bmrInfo.mifflinBmr} kcal（${cfg.heightCm} cm / ${bmrInfo.refWeight} kg / ${cfg.age} 歲）`;
+
+      if (!calInfo.ready) {
+        badge.textContent = '⏳ 累積中';
+        $('tdeeGarminAvg').textContent = '--';
+        $('tdeeDaysSub').textContent = `${calInfo.completeDays}/7 天完整`;
+        $('tdeeMeasuredVal').textContent = '--';
+        $('tdeeSpanSub').textContent = '需跨週 7 日均重';
+        $('tdeeBiasVal').textContent = '0 kcal';
+        $('tdeeBiasVal').className = 'v';
+        $('tdeeConfSub').textContent = cfg.autoCalibrate ? '啟用中（待達門檻）' : '已手動關閉';
+
+        if (calInfo.reason === 'complete') {
+          $('tdeeCalAdvice').textContent = `目前近 28 天有 ${calInfo.completeDays} 天完整「飲食＋Garmin 消耗」紀錄，再累積 ${Math.max(1, 7 - calInfo.completeDays)} 天即可自動反推實測 TDEE 與校正偏移量。`;
+        } else {
+          $('tdeeCalAdvice').textContent = `已累積 ${calInfo.completeDays} 天飲食與消耗，但仍需間隔至少 7 天的期初／期末 7 日均重紀錄才能精準校正 TDEE。`;
+        }
+        return;
+      }
+
+      box.classList.add('ready');
+      $('tdeeGarminAvg').textContent = `${calInfo.avgGarminBurn.toLocaleString()}`;
+      $('tdeeDaysSub').textContent = `${calInfo.completeDays} 天有效`;
+      $('tdeeMeasuredVal').textContent = `${calInfo.measuredTdee.toLocaleString()}`;
+      $('tdeeSpanSub').textContent = `${calInfo.startLabel}～${calInfo.endLabel} (${calInfo.spanDays}天)`;
+
+      const bVal = calInfo.appliedBias;
+      const biasEl = $('tdeeBiasVal');
+      biasEl.textContent = `${bVal > 0 ? '+' : ''}${bVal} kcal`;
+      biasEl.className = 'v ' + (Math.abs(bVal) <= 100 ? 'good' : 'warn');
+      $('tdeeConfSub').textContent = calInfo.enabled ? `信賴度 ${calInfo.confidencePct}%` : '已關閉套用';
+
+      if (calInfo.enabled) {
+        badge.classList.add('ok');
+        badge.textContent = '✅ 已自動校正';
+      } else {
+        badge.textContent = '已計算（未套用）';
+      }
+
+      const deltaSign = calInfo.weightDeltaKg > 0 ? '+' : '';
+      const rawSign = calInfo.rawBias > 0 ? '+' : '';
+      $('tdeeCalAdvice').textContent =
+        `過去 ${calInfo.spanDays} 天日均攝取 ${calInfo.avgIntake.toLocaleString()} kcal、7 日均重 ${calInfo.startMa.toFixed(1)} → ${calInfo.endMa.toFixed(1)} kg（${deltaSign}${calInfo.weightDeltaKg.toFixed(2)} kg），反推實測 TDEE 為 ${calInfo.measuredTdee.toLocaleString()} kcal（與 Garmin 原始差 ${rawSign}${calInfo.rawBias} kcal）。${calInfo.enabled ? `已套用阻尼校正 ${bVal > 0 ? '+' : ''}${bVal} kcal 至每日浮動上限。` : '目前未勾選自動套用，可至「設定」開啟。'}`;
+    }
+
     // ===== 畫面渲染 =====
     function renderAll(data) {
       if (!data) return;
       const g = data.goals || DEFAULT_GOALS;
       const t = data.totals || { calories: 0, carbs: 0, protein: 0, fat: 0 };
-      const burn = data.dayBurn || null;
-      const targetDef = Number(g.targetDeficit) || 400;
+      const cfg = loadTdeeConfig();
+      const bmrInfo = calcBaselineBmr(data, cfg);
+      const calInfo = calcAdaptiveTdee(data, cfg);
+      const budget = calcDayBudget(data, cfg, bmrInfo, calInfo);
+      state.lastBudget = budget;
+      state.lastCalInfo = calInfo;
+      state.lastBmrInfo = bmrInfo;
 
-      // 今日核心卡片
+      // 今日核心卡片（採用動態浮動上限或固定上限）
       $('sumCal').textContent = t.calories;
-      $('goalCal').textContent = g.calories;
+      $('goalCal').textContent = budget.effectiveCap;
       $('sumCarbs').textContent = t.carbs;
       $('goalCarbs').textContent = g.carbs;
       $('sumProtein').textContent = t.protein;
@@ -3213,13 +3622,25 @@
       $('sumFat').textContent = t.fat;
       $('goalFat').textContent = g.fat;
 
+      const modeBadge = $('capModeBadge');
+      modeBadge.textContent = budget.badgeText;
+      modeBadge.classList.toggle('static', !budget.isDynamic);
+
       const barCal = $('barCal');
-      const diff = g.calories - t.calories;
-      barCal.style.width = pct(t.calories, g.calories) + '%';
+      const diff = budget.effectiveCap - t.calories;
+      barCal.style.width = pct(t.calories, budget.effectiveCap) + '%';
       barCal.classList.toggle('over', diff < 0);
       $('heroRemainText').innerHTML = diff >= 0
         ? `剩餘 <b>${diff}</b> kcal`
         : `<span style="color:var(--danger);">超出 <b>${Math.abs(diff)}</b> kcal</span>`;
+
+      const formulaBar = $('heroFormulaBar');
+      if (budget.formulaText) {
+        formulaBar.textContent = budget.formulaText;
+        formulaBar.classList.remove('hidden');
+      } else {
+        formulaBar.classList.add('hidden');
+      }
 
       $('barCarbs').style.width = pct(t.carbs, g.carbs) + '%';
       $('barProtein').style.width = pct(t.protein, g.protein) + '%';
@@ -3227,26 +3648,29 @@
 
       const chip = $('heroDeficitChip');
       chip.classList.remove('good', 'surplus');
-      if (burn && burn.total > 0) {
-        const net = t.calories - burn.total;
-        $('heroBurnText').innerHTML = `總消耗 <b>${burn.total}</b> kcal`;
+      if (budget.effectiveTdee > 0) {
+        const net = t.calories - budget.effectiveTdee;
+        const tdeeLabel = budget.isLiveDay ? '預估 TDEE' : '總消耗';
+        const prefix = budget.isLiveDay ? '預估' : '';
+        $('heroBurnText').innerHTML = `${tdeeLabel} <b>${budget.effectiveTdee}</b> kcal`;
         if (net <= 0) {
-          chip.textContent = `赤字 ${net} kcal`;
+          chip.textContent = `${prefix}赤字 ${net} kcal`;
           chip.classList.add('good');
         } else {
-          chip.textContent = `盈餘 +${net} kcal`;
+          chip.textContent = `${prefix}盈餘 +${net} kcal`;
           chip.classList.add('surplus');
         }
       } else {
         $('heroBurnText').innerHTML = `總消耗 <b>尚未同步</b>`;
-        chip.textContent = `目標赤字 -${targetDef}`;
+        chip.textContent = `目標赤字 -${Number(g.targetDeficit) || 400}`;
       }
 
       renderFavorites(data.favorites || []);
       renderMeals(data.meals || []);
-      renderGarminSection(data);
+      renderGarminSection(data, budget);
       renderActivitiesSection(data.activities || []);
       renderWeightSection(data);
+      renderTdeeCalCard(calInfo, bmrInfo, cfg);
       populateGoalsForm();
       renderFavManageList();
       renderTrendChart();
@@ -3317,7 +3741,7 @@
       }).join('');
     }
 
-    function renderGarminSection(data) {
+    function renderGarminSection(data, budget) {
       const burn = data.dayBurn;
       const intake = (data.totals && data.totals.calories) || 0;
       const targetDef = Number((data.goals && data.goals.targetDeficit) || 400);
@@ -3347,7 +3771,7 @@
       $('burnTotal').textContent = `${burn.total} kcal`;
 
       const net = intake - burn.total;
-      const cap = Math.max(0, burn.total - targetDef);
+      const dynamicCap = (budget && budget.effectiveCap) ? budget.effectiveCap : Math.max(0, burn.total - targetDef);
       if (net <= 0) {
         const absDef = Math.abs(net);
         numEl.textContent = `-${absDef} kcal（赤字）`;
@@ -3368,7 +3792,10 @@
       }
 
       const stepsText = burn.steps > 0 ? `｜步數 ${burn.steps.toLocaleString()}` : '';
-      $('burnHint').textContent = `達標赤字可吃上限：${cap} kcal${stepsText}`;
+      const tdeeNote = (budget && budget.effectiveTdee > 0 && budget.isDynamic)
+        ? `（預估 TDEE ${budget.effectiveTdee}）`
+        : '';
+      $('burnHint').textContent = `浮動可吃上限：${dynamicCap} kcal${tdeeNote}${stepsText}`;
       $('burnUpdated').textContent = burn.updatedAt ? `${burn.source} · ${burn.updatedAt.slice(5)}` : burn.source;
     }
 
@@ -3618,7 +4045,9 @@
       const slotW = plotW / days.length;
       const barW = is30d ? Math.max(5, slotW * 0.62) : Math.min(28, slotW * 0.48);
       const barRx = is30d ? 2 : 5;
-      const maxCal = Math.max(g.calories * 1.15, ...days.map((d) => d.calories), 500);
+      const calTarget = (state.lastBudget && state.lastBudget.effectiveCap) ? state.lastBudget.effectiveCap : g.calories;
+      const calTargetLabel = (state.lastBudget && state.lastBudget.isDynamic) ? `上限 ${calTarget}` : `目標 ${calTarget}`;
+      const maxCal = Math.max(calTarget * 1.15, ...days.map((d) => d.calories), 500);
       const maxPro = Math.max(g.protein * 1.25, ...days.map((d) => d.protein), 50);
       const yCal = (v) => padT + plotH - (v / maxCal) * plotH;
       const yPro = (v) => padT + plotH - (v / maxPro) * plotH;
@@ -3632,9 +4061,9 @@
       });
 
       if (mode === 'both' || mode === 'calories') {
-        const gy = yCal(g.calories);
+        const gy = yCal(calTarget);
         svg += `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="#0f766e" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.7"/>`;
-        if (mode === 'calories') svg += `<text x="${W - padR}" y="${gy - 4}" text-anchor="end" font-size="10" font-weight="700" fill="#0f766e">目標 ${g.calories}</text>`;
+        if (mode === 'calories') svg += `<text x="${W - padR}" y="${gy - 4}" text-anchor="end" font-size="10" font-weight="700" fill="#0f766e">${calTargetLabel}</text>`;
       }
       if (mode === 'protein') {
         const gy = yPro(g.protein);
@@ -3657,10 +4086,10 @@
         } else {
           const bh = (d.calories / maxCal) * plotH, by = padT + plotH - bh;
           if (d.calories > 0) {
-            const fill = d.calories > g.calories ? '#ef4444' : (mode === 'both' ? '#5eead4' : '#0f766e');
-            const stroke = d.calories > g.calories ? '#dc2626' : '#0f766e';
+            const fill = d.calories > calTarget ? '#ef4444' : (mode === 'both' ? '#5eead4' : '#0f766e');
+            const stroke = d.calories > calTarget ? '#dc2626' : '#0f766e';
             svg += `<rect x="${cx - barW / 2}" y="${by}" width="${barW}" height="${bh}" rx="${barRx}" fill="${fill}" stroke="${stroke}" stroke-width="${mode === 'both' && !is30d ? 1 : 0}"/>`;
-            if (mode === 'calories' && !is30d) svg += `<text x="${cx}" y="${Math.max(12, by - 4)}" text-anchor="middle" font-size="10" font-weight="700" fill="${d.calories > g.calories ? '#dc2626' : '#0f172a'}">${d.calories}</text>`;
+            if (mode === 'calories' && !is30d) svg += `<text x="${cx}" y="${Math.max(12, by - 4)}" text-anchor="middle" font-size="10" font-weight="700" fill="${d.calories > calTarget ? '#dc2626' : '#0f172a'}">${d.calories}</text>`;
           }
           if (mode === 'both') linePts.push({ x: cx, y: yPro(d.protein), val: d.protein, hasData: d.count > 0 || d.protein > 0, isSel });
         }
